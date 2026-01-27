@@ -48,6 +48,9 @@
 
                 <x-menu-item title="Dashboard" icon="o-chart-bar-square" link="/" />
                 <x-menu-item title="Daftar Permintaan Part" icon="o-archive-box" link="/request-list" />
+                @canany(['manage', 'outgoer'])
+                <x-menu-item title="Cek Lokasi Part" icon="o-map-pin" link="/check-locations" />
+                @endcanany
                 @canany(['manage', 'receiver'])
                 <x-menu-item title="Permintaan Part" icon="o-clipboard-document-list" link="/requests" />
                 <x-menu-item title="Penerimaan Part" icon="o-inbox-arrow-down" link="/receivings" />

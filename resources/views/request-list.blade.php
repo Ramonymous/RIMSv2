@@ -325,7 +325,7 @@ new #[Layout('components.layouts.app')] #[Title('List Permintaan Part')] class e
 ?>
 
 <div wire:poll.5s="refreshRows" class="min-h-screen bg-base-100 dark:bg-base-900 text-base-content pb-20 sm:pb-4">
-    <x-header title="Permintaan Part" separator progress-indicator class="sticky top-0 z-30 bg-base-100/90 dark:bg-base-900/90 backdrop-blur-sm border-b border-base-200 dark:border-base-800">
+    <x-header title="Permintaan Part" separator progress-indicator>
         <x-slot:subtitle>
             <div class="flex items-center gap-2 text-xs sm:text-sm">
                 <span class="w-2 h-2 rounded-full bg-success animate-pulse"></span> Real-time Monitoring

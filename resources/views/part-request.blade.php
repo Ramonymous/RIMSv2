@@ -281,7 +281,6 @@ class extends Component
         subtitle="Form permintaan single parts" 
         separator 
         progress-indicator
-        class="sticky top-0 z-40 bg-base-100/95 dark:bg-base-900/95 backdrop-blur-sm border-b border-base-200 dark:border-base-800"
     >
         <x-slot:actions>
             <x-button 
