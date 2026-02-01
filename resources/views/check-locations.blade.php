@@ -12,6 +12,28 @@ new #[Layout('components.layouts.app'), Title('Check Location')] class extends C
 
     public string $lastScanned = '';
     public bool $isProcessing = false;
+    public ?string $scannedPartNumber = null;
+    public bool $showConfirmModal = false;
+
+    public function confirmCheckLocation(): void
+    {
+        if ($this->scannedPartNumber) {
+            $this->checkLocation($this->scannedPartNumber);
+        }
+        
+        $this->closeModal();
+    }
+
+    public function cancelCheckLocation(): void
+    {
+        $this->closeModal();
+    }
+
+    private function closeModal(): void
+    {
+        $this->showConfirmModal = false;
+        $this->scannedPartNumber = null;
+    }
 
     public function checkLocation(string $partNumber): void
     {
@@ -149,10 +171,77 @@ new #[Layout('components.layouts.app'), Title('Check Location')] class extends C
         }
     </style>
 
+    <!-- CONFIRMATION MODAL -->
+    <div x-data="{ 
+        open: $wire.entangle('showConfirmModal').live,
+        init() {
+            this.$watch('open', (value) => {
+                if (!value && window.qrScannerInstance) {
+                    // Resume scanning when modal closes
+                    setTimeout(() => {
+                        window.qrScannerInstance?.resumeScanning();
+                    }, 100);
+                }
+            });
+        }
+    }">
+        <dialog 
+            x-ref="dialog"
+            x-show="open"
+            x-init="$watch('open', (value) => { 
+                if (value) { 
+                    $refs.dialog.showModal(); 
+                } else { 
+                    $refs.dialog.close(); 
+                } 
+            })"
+            @cancel.prevent="open = false"
+            class="modal"
+        >
+            <div class="modal-box">
+                <h3 class="font-bold text-lg mb-4">Konfirmasi Pengecekan Lokasi</h3>
+                
+                <div class="space-y-4">
+                    <p class="text-base-content/70">Apakah Anda ingin mengecek lokasi untuk part berikut?</p>
+                    
+                    <div class="p-4 bg-primary/10 rounded-lg">
+                        <p class="text-sm text-base-content/50">PART NUMBER</p>
+                        <p class="text-2xl font-bold text-primary">{{ $scannedPartNumber ?? '-' }}</p>
+                    </div>
+                </div>
+
+                <div class="modal-action gap-3">
+                    <button 
+                        type="button" 
+                        wire:click="cancelCheckLocation"
+                        class="btn btn-ghost"
+                    >
+                        Batal
+                    </button>
+                    <button 
+                        type="button" 
+                        wire:click="confirmCheckLocation"
+                        class="btn btn-primary"
+                    >
+                        Ya, Lanjutkan
+                    </button>
+                </div>
+            </div>
+        </dialog>
+    </div>
+
 </div>
 
 @push('scripts')    
 <script>
+// Ensure camera stops on Livewire navigation
+document.addEventListener('livewire:navigating', () => {
+    if (window.qrScannerInstance) {
+        window.qrScannerInstance.stopStream();
+        window.qrScannerInstance = null;
+    }
+});
+
 function qrScanner($wire) {
     return {
         stream: null,
@@ -161,6 +250,9 @@ function qrScanner($wire) {
         flash: false,
 
         async init() {
+            // Store instance globally using window to avoid redeclaration errors
+            window.qrScannerInstance = this;
+            
             // Wait for DOM, but check if we are still on the page
             setTimeout(async () => {
                 if (!this.$el.isConnected) return; // Abort if user already navigated away
@@ -188,6 +280,7 @@ function qrScanner($wire) {
                     try {
                         await this.$refs.video.play();
                         this.streamActive = true;
+                        this.scanning = true;
                         requestAnimationFrame(() => this.scan());
                     } catch (playError) {
                         // Check if it's just a navigation interruption
@@ -205,6 +298,7 @@ function qrScanner($wire) {
         // This is called automatically by Alpine when the element is removed
         destroy() {
             this.stopStream();
+            window.qrScannerInstance = null;
         },
 
         stopStream() {
@@ -215,6 +309,14 @@ function qrScanner($wire) {
                     console.log('Camera track stopped');
                 });
                 this.stream = null;
+            }
+        },
+
+        resumeScanning() {
+            console.log('Resuming scan...');
+            if (this.streamActive && this.$refs.video) {
+                this.scanning = true;
+                requestAnimationFrame(() => this.scan());
             }
         },
 
@@ -241,21 +343,16 @@ function qrScanner($wire) {
             });
 
             if (qr?.data) {
+                console.log('QR detected:', qr.data);
                 this.scanning = false;
                 this.flash = true;
                 setTimeout(() => this.flash = false, 150);
 
                 if (window.navigator.vibrate) window.navigator.vibrate(80);
 
-                await $wire.checkLocation(qr.data);
-
-                // Check connection before restarting scan
-                setTimeout(() => {
-                    if (this.$el.isConnected) {
-                        this.scanning = true;
-                        requestAnimationFrame(() => this.scan());
-                    }
-                }, 3000);
+                // Set the scanned part and show confirmation modal
+                await $wire.set('scannedPartNumber', qr.data);
+                await $wire.set('showConfirmModal', true);
                 
                 return;
             }
@@ -263,5 +360,6 @@ function qrScanner($wire) {
             requestAnimationFrame(() => this.scan());
         }
     }
-}</script>
+}
+</script>
 @endpush
