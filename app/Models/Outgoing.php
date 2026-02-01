@@ -2,8 +2,8 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Outgoing extends Model
@@ -16,6 +16,7 @@ class Outgoing extends Model
         'quantity',
         'dispatched_by',
         'dispatched_at',
+        'status',
     ];
 
     protected function casts(): array
